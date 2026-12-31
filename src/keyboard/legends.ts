@@ -23,7 +23,6 @@ export function legendAtlas(layout: Layout, font: string) {
   c.fillStyle = "#000";
   c.fillRect(0, 0, element.width, element.height);
   c.fillStyle = "#fff";
-  c.filter = `blur(${3 * unit}px)`;
   c.textBaseline = "alphabetic";
   layout.keys.forEach(({ legend }, i) => {
     const x = (i % grid) * cell + 74 * unit;
@@ -41,6 +40,10 @@ export function legendAtlas(layout: Layout, font: string) {
     } else if (legend[0].length === 1) write(legend[0], "←→↑↓".includes(legend[0]) ? 150 : 178, 205);
     else write(legend[0], 96, 160);
   });
+  // Blur everything in one go: blurring each legend separately reprocesses the whole image every time.
+  c.filter = `blur(${3 * unit}px)`;
+  c.globalCompositeOperation = "copy";
+  c.drawImage(element, 0, 0);
   const texture = new CanvasTexture(element);
   texture.anisotropy = 16;
   texture.minFilter = LinearMipmapLinearFilter;
