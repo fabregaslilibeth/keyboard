@@ -8,6 +8,7 @@ import { KEY_TYPES, type KeyTypeId } from "@/keyboard/types";
 import { createApart } from "@/keyboard/apart";
 import type { View, ViewName } from "@/keyboard/Stage";
 import { THEMES, themeById } from "@/keyboard/themes";
+import { testLink } from "@/typing/choice";
 import { KeyboardStage } from "./KeyboardStage";
 import { SoundButton } from "./SoundButton";
 
@@ -38,6 +39,7 @@ export function ProductViewer({ keyboard }: { keyboard: Keyboard }) {
         <p aria-live="polite" className="mt-4 text-3xl font-medium tabular-nums">{formatPeso(priceOf(keyboard, typeId))}</p>
         <p className="mt-1 text-sm text-muted">Sample price. This is a demo, so nothing is for sale.</p>
         <p className="mt-5 text-lg leading-relaxed">{keyboard.description}</p>
+        <Link href={testLink(keyboard.slug, typeId, themeId)} aria-label={`Test ${keyboard.name}`} className="keycap keycap-accent mt-6">Test</Link>
 
         <fieldset className="mt-8">
           <legend className="font-display text-xl font-bold">Type: {type.label}</legend>

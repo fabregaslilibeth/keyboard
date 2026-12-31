@@ -6,6 +6,7 @@ import { KEYBOARDS, keyboardBySlug } from "@/content/keyboards";
 import { createApart } from "@/keyboard/apart";
 import { stageColor, themeById } from "@/keyboard/themes";
 import { KEY_TYPES, type KeyTypeId } from "@/keyboard/types";
+import type { Choice } from "@/typing/choice";
 import { applyInput, buildText, codeFor, EMPTY, mostMissed, scoreOf } from "@/typing/typing";
 import { KeyboardStage } from "./KeyboardStage";
 import { SoundButton } from "./SoundButton";
@@ -28,9 +29,10 @@ function recordBest(seconds: number, wpm: number) {
 
 type Result = { wpm: number; accuracy: number; missed: string[]; previous: number; isBest: boolean };
 
-export function TypingTest() {
-  const [slug, setSlug] = useState("lagoon");
-  const [type, setType] = useState<KeyTypeId>("mechanical");
+export function TypingTest({ choice }: { choice: Choice }) {
+  const [slug, setSlug] = useState(choice.keyboard);
+  const [type, setType] = useState<KeyTypeId>(choice.type);
+  const [color, setColor] = useState(choice.color);
   const [length, setLength] = useState(30);
   const [round, setRound] = useState(1);
   const [text, setText] = useState(() => buildText(1));
@@ -46,7 +48,7 @@ export function TypingTest() {
   const latest = useRef(EMPTY);
 
   const keyboard = keyboardBySlug(slug)!;
-  const theme = themeById(keyboard.theme);
+  const theme = themeById(color);
   const live = scoreOf(entry, text, elapsed);
 
   const restart = useCallback(() => {
@@ -185,7 +187,7 @@ export function TypingTest() {
             <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {KEYBOARDS.map((k) => (
                 <label key={k.slug} className="cursor-pointer">
-                  <input type="radio" name="keyboard" className="peer sr-only" checked={k.slug === slug} onChange={() => setSlug(k.slug)} />
+                  <input type="radio" name="keyboard" className="peer sr-only" checked={k.slug === slug} onChange={() => { setSlug(k.slug); setColor(k.theme); }} />
                   <span className="block rounded-xl border border-ink/25 px-3.5 py-2.5 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-focus">
                     <span className="block font-semibold">{k.name}</span>
                     <span className="block text-sm opacity-85">{k.size}</span>
