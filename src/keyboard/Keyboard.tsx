@@ -66,6 +66,7 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
   const invalidate = useThree((s) => s.invalidate);
   const { held, press } = useTyping(layout, active, onType, invalidate);
   const layers = useRef<Partial<Record<Layer, Group | null>>>({});
+  const pins = useRef<Group | null>(null);
   const caps = useRef<(Mesh | null)[]>([]);
   const stems = useRef<InstancedMesh | null>(null);
   const springs = useRef<InstancedMesh | null>(null);
@@ -131,6 +132,9 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
     }
     for (const [name, group] of Object.entries(layers.current)) if (group) group.position.y = LIFT[name as Layer] * open.current;
 
+    // Nothing can see these while the case is closed, so don't spend time drawing them.
+    for (const hidden of [layers.current.pcb, layers.current.springs, pins.current]) if (hidden) hidden.visible = open.current > 0;
+
     let moved = false;
     for (let i = 0; i < layout.keys.length; i++) {
       const goal = held[i] * TRAVEL;
@@ -186,7 +190,7 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
       <group ref={(group) => { layers.current.plate = group; }}>
         <mesh geometry={g.plate} material={m.plate} castShadow receiveShadow />
         <Parts geometry={g.housingBottom} material={m.housing} at={spots} />
-        <Parts geometry={g.pins} material={m.copper} at={spots} />
+        <group ref={pins}><Parts geometry={g.pins} material={m.copper} at={spots} /></group>
         <Parts geometry={g.stabilizer} material={m.housing} at={stabilizers} />
         {long.map(({ code, x, z, offset, turned }) => (
           <group key={code} position={[x, 1.6, z]} rotation={[0, turned ? Math.PI / 2 : 0, 0]}>

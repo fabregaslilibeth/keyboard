@@ -39,7 +39,7 @@ export function Hero() {
       <KeyboardStage
         eager
         layout="tkl" theme={theme} view={VIEW} apart={apart} interactive={false} typing onType={onType}
-        poster="/keyboards/hero.webp" label="Live 3D keyboard with separate arrow and navigation keys. Type to press its keys."
+        poster="/keyboards/banner.webp" label="Live 3D keyboard with separate arrow and navigation keys. Type to press its keys."
         className="h-[46svh] min-h-[260px] sm:h-[58svh]"
       />
     </section>

@@ -4,7 +4,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { EffectComposer, N8AO, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { HalfFloatType, MathUtils, Vector3, WebGLRenderTarget } from "three";
 import type { Apart } from "./apart";
 import { caseSize } from "./geometry";
@@ -117,7 +117,8 @@ function CameraRig({ layout, view, apart, interactive }: RigProps) {
   );
 }
 
-function Lights({ small }: { small: boolean }) {
+/** Kept apart from the rest: re-rendering it would rebuild all the reflections. */
+const Lights = memo(function Lights({ small }: { small: boolean }) {
   const shadow = small ? 2048 : 4096;
   return (
     <>
@@ -136,7 +137,14 @@ function Lights({ small }: { small: boolean }) {
       </directionalLight>
     </>
   );
-}
+});
+
+/** The soft shadow under the case. It only changes once the keyboard comes apart, so until then it is drawn once. */
+const GroundShadow = memo(function GroundShadow({ small, apart }: { small: boolean; apart: Apart }) {
+  const [moving, setMoving] = useState(() => apart.current > 0);
+  useEffect(() => apart.subscribe(() => setMoving(true)), [apart]);
+  return <ContactShadows position={[0, 0.01, 0]} scale={[70, 45]} far={5} blur={2.2} opacity={0.5} resolution={small ? 512 : 1024} frames={moving ? Infinity : 3} />;
+});
 
 /** Prepares the materials in the background, so the page doesn't freeze on the first frame. */
 function Prepare({ onPrepared }: { onPrepared: () => void }) {
@@ -195,7 +203,7 @@ export type StageProps = {
   onLost: () => void;
 };
 
-export default function Stage({ layout: id, theme, view, apart, interactive, visible, typing, label, onType, onReady, onLost }: StageProps) {
+export default memo(function Stage({ layout: id, theme, view, apart, interactive, visible, typing, label, onType, onReady, onLost }: StageProps) {
   const layout = LAYOUTS[id];
   const [font, setFont] = useState<string>();
   const [prepared, setPrepared] = useState(false);
@@ -228,6 +236,7 @@ export default function Stage({ layout: id, theme, view, apart, interactive, vis
           <group scale={0.1}>
             <Keyboard layout={layout} theme={theme} font={font} active={visible && typing} apart={apart} onType={onType} />
           </group>
+          <GroundShadow small={small} apart={apart} />
           <Prepare onPrepared={onPrepared} />
           <ReadySignal onReady={onReady} onLost={onLost} />
         </>
@@ -236,11 +245,10 @@ export default function Stage({ layout: id, theme, view, apart, interactive, vis
         <planeGeometry args={[400, 400]} />
         <shadowMaterial opacity={0.2} />
       </mesh>
-      <ContactShadows position={[0, 0.01, 0]} scale={[70, 45]} far={5} blur={2.2} opacity={0.5} resolution={small ? 512 : 1024} />
       <EffectComposer multisampling={4}>
         <N8AO aoRadius={0.9} distanceFalloff={0.5} intensity={2.2} quality={small ? "performance" : "medium"} halfRes={small} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
       </EffectComposer>
     </Canvas>
   );
-}
+});
