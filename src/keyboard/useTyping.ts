@@ -32,7 +32,8 @@ export function useTyping(layout: Layout, type: KeyTypeId, active: boolean, onTy
       if (index === undefined || event.ctrlKey || event.metaKey || (onControl && ["Space", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.code))) return;
       // Space and arrows scroll the page as usual, unless the visitor is in the middle of typing.
       const typing = event.timeStamp - lastTyped < RECENT_MS;
-      if (typing && SCROLLING_KEYS.includes(event.code)) event.preventDefault();
+      const inTextBox = event.target instanceof HTMLTextAreaElement;
+      if (typing && !inTextBox && SCROLLING_KEYS.includes(event.code)) event.preventDefault();
       if (event.key.length === 1 && event.code !== "Space") lastTyped = event.timeStamp;
       else if (typing) lastTyped = event.timeStamp;
       if (!event.repeat) keys.press(index, true);
