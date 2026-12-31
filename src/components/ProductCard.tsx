@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatPeso, type Keyboard } from "@/content/keyboards";
+import { formatPeso, lowestPrice, type Keyboard } from "@/content/keyboards";
 import { stageColor, themeById } from "@/keyboard/themes";
 
 export function ProductCard({ keyboard }: { keyboard: Keyboard }) {
-  const { slug, name, size, price, short, theme } = keyboard;
+  const { slug, name, size, short, theme } = keyboard;
   return (
     <Link href={`/keyboards/${slug}`} className="group block rounded-2xl outline-offset-4">
       <div className="relative aspect-[8/5] overflow-hidden rounded-2xl" style={{ backgroundColor: stageColor(themeById(theme)) }}>
@@ -18,7 +18,7 @@ export function ProductCard({ keyboard }: { keyboard: Keyboard }) {
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-4">
         <h4 className="font-display text-2xl font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4">{name}</h4>
-        <p className="font-medium tabular-nums">{formatPeso(price)}</p>
+        <p className="font-medium tabular-nums">From {formatPeso(lowestPrice(keyboard))}</p>
       </div>
       <p className="mt-1 text-muted"><span className="font-medium text-ink">{size}.</span> {short}</p>
     </Link>

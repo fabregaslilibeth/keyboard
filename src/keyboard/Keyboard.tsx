@@ -9,6 +9,7 @@ import { position, stabilizerOffset, type Layout, type Role } from "./layout";
 import { legendAtlas, pcbTexture } from "./legends";
 import { grainMaterial } from "./materials";
 import type { Theme } from "./themes";
+import type { KeyTypeId } from "./types";
 import { useTyping, type Typed } from "./useTyping";
 
 const TRAVEL = 3.6;
@@ -53,6 +54,8 @@ const HARDWARE = {
 
 type KeyboardProps = {
   layout: Layout;
+  /** What sits under the keycaps. */
+  type: KeyTypeId;
   theme: Theme;
   font: string;
   /** Whether it reacts to the visitor's typing. */
@@ -62,14 +65,16 @@ type KeyboardProps = {
   onType?: (typed: Typed) => void;
 };
 
-export function Keyboard({ layout, theme, font, active, apart, onType }: KeyboardProps) {
+export function Keyboard({ layout, type, theme, font, active, apart, onType }: KeyboardProps) {
   const invalidate = useThree((s) => s.invalidate);
-  const { held, press } = useTyping(layout, active, onType, invalidate);
+  const { held, press } = useTyping(layout, type, active, onType, invalidate);
   const layers = useRef<Partial<Record<Layer, Group | null>>>({});
   const pins = useRef<Group | null>(null);
   const caps = useRef<(Mesh | null)[]>([]);
   const stems = useRef<InstancedMesh | null>(null);
   const springs = useRef<InstancedMesh | null>(null);
+  const magnets = useRef<InstancedMesh | null>(null);
+  const partsChanged = useRef(false);
   const depth = useRef(new Float32Array(layout.keys.length));
   const open = useRef(0);
   const g = modelFor(layout);
@@ -87,6 +92,8 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
       clear: grainMaterial({ color: "#f4f6f8", roughness: 0.18, transparent: true, opacity: 0.55, clearcoat: 0.6 }, { scale: 4, strength: 0.02 }),
       stem: grainMaterial({ roughness: 0.36 }, { scale: 5, strength: 0.03 }),
       steel: grainMaterial({ color: "#d9dbde", metalness: 1, roughness: 0.2 }, { scale: 8, strength: 0.03 }),
+      rubber: grainMaterial({ color: "#c9d3d6", roughness: 0.75 }, { scale: 5, strength: 0.05 }),
+      light: grainMaterial({ color: "#ff4a3a", emissive: "#ff2a1a", emissiveIntensity: 1.6, roughness: 0.4 }, { scale: 5, strength: 0 }),
       copper: grainMaterial({ color: "#d08a55", metalness: 1, roughness: 0.28 }, { scale: 8, strength: 0.03 }),
       dark: grainMaterial({ color: "#0c0c0e", roughness: 0.75 }, { scale: 5, strength: 0.1 }),
       pcb: grainMaterial({ map: pcbTexture(layout, font), roughness: 0.5, specularIntensity: 0.4 }, { scale: 4, strength: 0.02 }),
@@ -111,6 +118,11 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
     m.plate.color.set(theme.plate);
     m.stem.color.set(theme.stem);
   }, [m, theme]);
+
+  useLayoutEffect(() => {
+    partsChanged.current = true;
+    invalidate();
+  }, [type, invalidate]);
 
   const long = useMemo(() => layout.keys.flatMap((key) => {
     const offset = stabilizerOffset(key);
@@ -146,15 +158,19 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
       moved = true;
       caps.current[i]?.position.setY(CAP_REST - next);
       const { x, z } = spots[i];
-      stems.current?.setMatrixAt(i, matrix.makeTranslation(x, -next, z));
+      matrix.makeTranslation(x, -next, z);
+      stems.current?.setMatrixAt(i, matrix);
+      magnets.current?.setMatrixAt(i, matrix);
       const squash = 1 - next / 11;
       springs.current?.setMatrixAt(i, matrix.makeScale(1, squash, 1).setPosition(x, (squash - 1) * 4.5, z));
     }
     if (moved) {
       if (stems.current) stems.current.instanceMatrix.needsUpdate = true;
+      if (magnets.current) magnets.current.instanceMatrix.needsUpdate = true;
       if (springs.current) springs.current.instanceMatrix.needsUpdate = true;
     }
-    if (moved || opening) {
+    if (moved || opening || partsChanged.current) {
+      partsChanged.current = false;
       gl.shadowMap.needsUpdate = true;
       invalidate();
     }
@@ -184,13 +200,14 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
       </group>
       <group ref={(group) => { layers.current.pcb = group; }}>
         <mesh geometry={g.pcb} material={m.pcb} castShadow receiveShadow />
+        {(type === "optical" || type === "magnetic") && <Parts key={type} geometry={g.sensor} material={type === "optical" ? m.light : m.dark} at={spots} />}
         <mesh material={m.dark} position={[board.width / 2 - 36, -4.6, -board.height / 2 + 2.6]} castShadow><boxGeometry args={[5, 0.9, 4]} /></mesh>
         <mesh material={m.steel} position={[-a + 40, -3.6, -board.height / 2 + 4]} castShadow><boxGeometry args={[9, 3, 7]} /></mesh>
       </group>
       <group ref={(group) => { layers.current.plate = group; }}>
         <mesh geometry={g.plate} material={m.plate} castShadow receiveShadow />
-        <Parts geometry={g.housingBottom} material={m.housing} at={spots} />
-        <group ref={pins}><Parts geometry={g.pins} material={m.copper} at={spots} /></group>
+        {type !== "membrane" && <Parts geometry={g.housingBottom} material={m.housing} at={spots} />}
+        <group ref={pins}>{type === "mechanical" && <Parts geometry={g.pins} material={m.copper} at={spots} />}</group>
         <Parts geometry={g.stabilizer} material={m.housing} at={stabilizers} />
         {long.map(({ code, x, z, offset, turned }) => (
           <group key={code} position={[x, 1.6, z]} rotation={[0, turned ? Math.PI / 2 : 0, 0]}>
@@ -203,9 +220,16 @@ export function Keyboard({ layout, theme, font, active, apart, onType }: Keyboar
       <group ref={(group) => { layers.current.frame = group; }}>
         <mesh geometry={g.frame} material={m.case} castShadow receiveShadow />
       </group>
-      <group ref={(group) => { layers.current.springs = group; }}><Parts geometry={g.spring} material={m.steel} at={spots} meshRef={(mesh) => { springs.current = mesh; }} /></group>
-      <group ref={(group) => { layers.current.stems = group; }}><Parts geometry={g.stem} material={m.stem} at={spots} meshRef={(mesh) => { stems.current = mesh; }} /></group>
-      <group ref={(group) => { layers.current.tops = group; }}><Parts geometry={g.housingTop} material={m.clear} at={spots} /></group>
+      <group ref={(group) => { layers.current.springs = group; }}>
+        {type === "membrane"
+          ? <Parts key="domes" geometry={g.dome} material={m.rubber} at={spots} meshRef={(mesh) => { springs.current = mesh; }} />
+          : <Parts key="springs" geometry={g.spring} material={m.steel} at={spots} meshRef={(mesh) => { springs.current = mesh; }} />}
+      </group>
+      <group ref={(group) => { layers.current.stems = group; }}>
+        <Parts key={type} geometry={g.stem} material={type === "membrane" ? m.housing : type === "optical" ? m.clear : m.stem} at={spots} meshRef={(mesh) => { stems.current = mesh; }} />
+        {type === "magnetic" && <Parts geometry={g.magnet} material={m.steel} at={spots} meshRef={(mesh) => { magnets.current = mesh; }} />}
+      </group>
+      <group ref={(group) => { layers.current.tops = group; }}>{type !== "membrane" && <Parts geometry={g.housingTop} material={m.clear} at={spots} />}</group>
       <group ref={(group) => { layers.current.caps = group; }}>
         {layout.keys.map((key, i) => (
           <mesh

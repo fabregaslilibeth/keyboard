@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductViewer } from "@/components/ProductViewer";
 import { SiteFooter, SiteHeader } from "@/components/Site";
-import { formatPeso, keyboardBySlug, KEYBOARDS, specsFor } from "@/content/keyboards";
+import { keyboardBySlug, KEYBOARDS, specsFor } from "@/content/keyboards";
 
 type Props = PageProps<"/keyboards/[slug]">;
 
@@ -26,14 +25,7 @@ export default async function KeyboardPage({ params }: Props) {
     <>
       <SiteHeader />
       <main>
-        <ProductViewer key={keyboard.slug} keyboard={keyboard}>
-          <Link href="/#keyboards" className="font-medium underline underline-offset-4">All keyboards</Link>
-          <h1 className="mt-5 font-display text-6xl font-extrabold leading-none tracking-tight">{keyboard.name}</h1>
-          <p className="mt-2 text-lg text-muted">{keyboard.size}</p>
-          <p className="mt-4 text-3xl font-medium tabular-nums">{formatPeso(keyboard.price)}</p>
-          <p className="mt-1 text-sm text-muted">Sample price. This is a demo, so nothing is for sale.</p>
-          <p className="mt-5 text-lg leading-relaxed">{keyboard.description}</p>
-        </ProductViewer>
+        <ProductViewer key={keyboard.slug} keyboard={keyboard} />
 
         <section className="border-t border-line bg-paper">
           <div className="mx-auto max-w-[1400px] px-5 py-16 sm:px-8">

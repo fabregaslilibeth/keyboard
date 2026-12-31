@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { LAYOUTS } from "@/keyboard/layout";
 import { THEMES } from "@/keyboard/themes";
-import { KEYBOARDS, specsFor } from "./keyboards";
+import { KEYBOARDS, lowestPrice, priceOf, specsFor } from "./keyboards";
+import { KEY_TYPES } from "@/keyboard/types";
 
 test("sells three compact and three wide keyboards, each with its own layout and color", () => {
   expect(KEYBOARDS.filter((k) => k.group === "compact")).toHaveLength(3);
@@ -21,4 +22,13 @@ test("specs come from the actual model", () => {
   expect(specs.Keys).toBe(String(LAYOUTS.full.keys.length));
   expect(specs["Width"]).toBe("44.4 cm");
   expect(specs["Number pad"]).toBe("On the right");
+});
+
+test("the type changes the price, and mechanical is the listed price", () => {
+  const plum = KEYBOARDS.find((k) => k.slug === "plum")!;
+  expect(KEY_TYPES.map((t) => t.id)).toEqual(["mechanical", "optical", "magnetic", "membrane"]);
+  expect(priceOf(plum, "mechanical")).toBe(plum.price);
+  expect(priceOf(plum, "magnetic")).toBeGreaterThan(plum.price);
+  expect(priceOf(plum, "membrane")).toBe(lowestPrice(plum));
+  expect(lowestPrice(plum)).toBeGreaterThan(0);
 });

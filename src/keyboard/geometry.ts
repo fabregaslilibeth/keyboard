@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Path, Shape, TubeGeometry, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Path, Shape, TubeGeometry, Vector2, Vector3,
 } from "three";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { position, stabilizerOffset, UNIT, type Key, type Layout } from "./layout";
@@ -328,6 +328,18 @@ function stabilizerGeometry() {
   ]));
 }
 
+/** The rubber dome a membrane keyboard has in place of a switch. */
+function domeGeometry() {
+  const outline = [[6.2, -4.5], [6.2, -3.9], [5.4, -3.6], [4.7, -2.6], [3.6, 0.6], [3.1, 1.3], [3, 2.2], [2.6, 2.5], [0.01, 2.5]];
+  return new LatheGeometry(outline.map(([x, y]) => new Vector2(x, y)), 28);
+}
+
+/** The magnet in the bottom of a magnetic key's stem. */
+const magnetGeometry = () => new CylinderGeometry(1.5, 1.5, 2.6, 20).translate(0, 0.2, 0);
+
+/** The light or magnet sensor on the circuit board under each key. */
+const sensorGeometry = () => new BoxGeometry(3, 1, 2).translate(0, -4.5, 4.6);
+
 // ---------- Everything together ----------
 
 /** Legends share one square image, this many cells across. */
@@ -343,6 +355,9 @@ const build = (layout: Layout) => ({
   housingTop: housingTopGeometry(),
   stem: stemGeometry(),
   spring: springGeometry(),
+  dome: domeGeometry(),
+  magnet: magnetGeometry(),
+  sensor: sensorGeometry(),
   pins: pinsGeometry(),
   stabilizer: stabilizerGeometry(),
 });

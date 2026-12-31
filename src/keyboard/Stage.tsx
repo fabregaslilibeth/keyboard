@@ -12,6 +12,7 @@ import "./warnings";
 import { Keyboard } from "./Keyboard";
 import { LAYOUTS, position, type Layout, type LayoutId } from "./layout";
 import type { Theme } from "./themes";
+import type { KeyTypeId } from "./types";
 import type { Typed } from "./useTyping";
 
 // Scene units are centimeters; the model is in millimeters.
@@ -189,6 +190,7 @@ function ReadySignal({ onReady, onLost }: { onReady: () => void; onLost: () => v
 
 export type StageProps = {
   layout: LayoutId;
+  type?: KeyTypeId;
   theme: Theme;
   view: View;
   apart: Apart;
@@ -203,7 +205,7 @@ export type StageProps = {
   onLost: () => void;
 };
 
-export default memo(function Stage({ layout: id, theme, view, apart, interactive, visible, typing, label, onType, onReady, onLost }: StageProps) {
+export default memo(function Stage({ layout: id, type = "mechanical", theme, view, apart, interactive, visible, typing, label, onType, onReady, onLost }: StageProps) {
   const layout = LAYOUTS[id];
   const [font, setFont] = useState<string>();
   const [prepared, setPrepared] = useState(false);
@@ -234,7 +236,7 @@ export default memo(function Stage({ layout: id, theme, view, apart, interactive
       {font && (
         <>
           <group scale={0.1}>
-            <Keyboard layout={layout} theme={theme} font={font} active={visible && typing} apart={apart} onType={onType} />
+            <Keyboard layout={layout} type={type} theme={theme} font={font} active={visible && typing} apart={apart} onType={onType} />
           </group>
           <GroundShadow small={small} apart={apart} />
           <Prepare onPrepared={onPrepared} />

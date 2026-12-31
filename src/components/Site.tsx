@@ -20,7 +20,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-end justify-between gap-6 px-5 py-12 sm:px-8">
         <div>
           <p className="font-display text-2xl font-extrabold">{BRAND}</p>
-          <p className="mt-2 max-w-md text-white/80">Filipino for the clatter something makes. A fictional brand made for a portfolio: prices are samples and nothing here is for sale.</p>
+          <p className="mt-2 max-w-md text-white/80">A fictional keyboard brand made for a portfolio: prices are samples and nothing here is for sale.</p>
         </div>
         <Link href="/#keyboards" className="py-2 font-medium underline underline-offset-4">See all six keyboards</Link>
       </div>

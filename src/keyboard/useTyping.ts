@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import type { Layout } from "./layout";
+import type { KeyTypeId } from "./types";
 import { playKey } from "./sound";
 
 export type Typed = { character: string } | { action: "Backspace" | "Enter" };
@@ -8,17 +9,17 @@ const SCROLLING_KEYS = ["Space", "Slash", "Quote", "ArrowUp", "ArrowDown", "Arro
 const RECENT_MS = 2500;
 
 /** Which keys are down on a keyboard, driven by the visitor's real keyboard and by pressing the model. */
-export function useTyping(layout: Layout, active: boolean, onType?: (typed: Typed) => void, onChange?: () => void) {
+export function useTyping(layout: Layout, type: KeyTypeId, active: boolean, onType?: (typed: Typed) => void, onChange?: () => void) {
   const keys = useMemo(() => {
     const held = new Uint8Array(layout.keys.length);
     const press = (index: number, down: boolean) => {
       if (Boolean(held[index]) === down) return;
       held[index] = down ? 1 : 0;
       onChange?.();
-      playKey(Math.max(layout.keys[index].width, layout.keys[index].depth), down);
+      playKey(Math.max(layout.keys[index].width, layout.keys[index].depth), down, type);
     };
     return { held, press, release: () => layout.keys.forEach((_, i) => press(i, false)) };
-  }, [layout, onChange]);
+  }, [layout, type, onChange]);
 
   useEffect(() => {
     if (!active) return;
